@@ -5,10 +5,12 @@ import API from '../services/api';
 
 import {
     HardHat, Mail, Lock, Eye, EyeOff,
-    ShieldCheck, Building2
+    ShieldCheck, Building2, User
 } from 'lucide-react';
 
 const Login = () => {
+    const [isRegister, setIsRegister] = useState(false);
+    const [name, setName] = useState('');
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [showPassword, setShowPassword] = useState(false);
@@ -17,12 +19,20 @@ const Login = () => {
 
     const navigate = useNavigate();
 
-    const handleLogin = async (e) => {
+    const handleSubmit = async (e) => {
         e.preventDefault();
         setError('');
         setLoading(true);
 
         try {
+            if (isRegister) {
+                await API.post('/auth/register', {
+                    name,
+                    email,
+                    password
+                });
+            }
+
             const response = await API.post('/auth/login', {
                 email,
                 password
@@ -31,12 +41,18 @@ const Login = () => {
             localStorage.setItem('token', response.data.token);
 
             if (response.data.user) {
-                localStorage.setItem('user', JSON.stringify(response.data.user));
+                localStorage.setItem(
+                    'user',
+                    JSON.stringify(response.data.user)
+                );
             }
 
             navigate('/');
         } catch (err) {
-            setError(err.response?.data?.message || 'Invalid email or password');
+            setError(
+                err.response?.data?.message ||
+                'Something went wrong. Please try again.'
+            );
         } finally {
             setLoading(false);
         }
@@ -84,14 +100,36 @@ const Login = () => {
                     </div>
 
                     <h2 className="text-3xl font-bold text-slate-800">
-                        Welcome Back!
+                        {isRegister ? 'Create Account' : 'Welcome Back!'}
                     </h2>
 
                     <p className="text-slate-500 mt-2 mb-8">
-                        Sign in to access your BuildTrack dashboard.
+                        {isRegister
+                            ? 'Register to get started with BuildTrack.'
+                            : 'Sign in to access your BuildTrack dashboard.'}
                     </p>
 
-                    <form onSubmit={handleLogin} className="space-y-6">
+                    <form onSubmit={handleSubmit} className="space-y-5">
+
+                        {isRegister && (
+                            <div>
+                                <label className="block text-sm font-semibold text-slate-700 mb-2">
+                                    Full Name
+                                </label>
+
+                                <div className="flex items-center border border-slate-300 rounded-xl px-4 focus-within:border-blue-600">
+                                    <User size={19} className="text-slate-400" />
+                                    <input
+                                        type="text"
+                                        value={name}
+                                        onChange={(e) => setName(e.target.value)}
+                                        placeholder="Enter your name"
+                                        className="w-full p-4 outline-none text-sm"
+                                        required
+                                    />
+                                </div>
+                            </div>
+                        )}
 
                         <div>
                             <label className="block text-sm font-semibold text-slate-700 mb-2">
@@ -100,7 +138,6 @@ const Login = () => {
 
                             <div className="flex items-center border border-slate-300 rounded-xl px-4 focus-within:border-blue-600">
                                 <Mail size={19} className="text-slate-400" />
-
                                 <input
                                     type="email"
                                     value={email}
@@ -126,6 +163,7 @@ const Login = () => {
                                     onChange={(e) => setPassword(e.target.value)}
                                     placeholder="Enter your password"
                                     className="w-full p-4 outline-none text-sm"
+                                    minLength={6}
                                     required
                                 />
 
@@ -134,7 +172,9 @@ const Login = () => {
                                     onClick={() => setShowPassword(!showPassword)}
                                     className="text-slate-400"
                                 >
-                                    {showPassword ? <EyeOff size={19} /> : <Eye size={19} />}
+                                    {showPassword
+                                        ? <EyeOff size={19} />
+                                        : <Eye size={19} />}
                                 </button>
                             </div>
                         </div>
@@ -150,10 +190,31 @@ const Login = () => {
                             disabled={loading}
                             className="w-full bg-blue-600 text-white py-4 rounded-xl font-semibold hover:bg-blue-700 transition disabled:opacity-60"
                         >
-                            {loading ? 'Signing In...' : 'Sign In to BuildTrack'}
+                            {loading
+                                ? 'Please Wait...'
+                                : isRegister
+                                    ? 'Create Account'
+                                    : 'Sign In to BuildTrack'}
                         </button>
 
                     </form>
+
+                    <p className="text-center text-sm text-slate-500 mt-6">
+                        {isRegister
+                            ? 'Already have an account? '
+                            : "Don't have an account? "}
+
+                        <button
+                            type="button"
+                            onClick={() => {
+                                setIsRegister(!isRegister);
+                                setError('');
+                            }}
+                            className="text-blue-600 font-semibold hover:underline"
+                        >
+                            {isRegister ? 'Sign In' : 'Register'}
+                        </button>
+                    </p>
 
                     <p className="text-center text-xs text-slate-400 mt-8">
                         © 2026 BuildTrack. Construction Management Platform.
